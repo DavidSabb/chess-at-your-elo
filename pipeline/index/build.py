@@ -1,0 +1,104 @@
+"""Staging Parquet -> the index: partitioned by time_control and band, sorted by position_hash.
+
+    uv run python -m pipeline.index.build
+
+Bands are assigned here from config/bands.yaml (docs/decisions.md D4), so changing cut points
+needs only this step, not a reparse.
+"""
+
+from __future__ import annotations
+
+import shutil
+import time
+
+import duckdb
+
+from pipeline.config import Config, load_config
+
+
+def band_case_sql(cfg: Config, column: str = "mover_rating") -> str:
+    """CASE expression mapping a rating column to band ids, half-open [lo, hi)."""
+    whens = []
+    for b in cfg.bands:
+        cond = f"{column} >= {b.lo}" if b.hi is None else f"{column} >= {b.lo} AND {column} < {b.hi}"
+        whens.append(f"WHEN {cond} THEN {b.id}")
+    return f"CAST(CASE {' '.join(whens)} END AS TINYINT)"
+
+
+def build(cfg: Config | None = None) -> None:
+    cfg = cfg or load_config()
+    staging = cfg.staging_dir.as_posix()
+    index = cfg.index_dir
+    if index.exists():
+        shutil.rmtree(index)
+    index.mkdir(parents=True)
+    positions_out = (index / "positions").as_posix()
+    games_out = (index / "games.parquet").as_posix()
+
+    con = duckdb.connect()
+    started = time.perf_counter()
+
+    con.execute(
+        f"""
+        CREATE TEMP TABLE staged AS
+        SELECT *, {band_case_sql(cfg)} AS band
+        FROM read_parquet('{staging}/*/positions/*.parquet')
+        """
+    )
+    # One COPY per partition. DuckDB's PARTITION_BY writes in parallel and does not keep ORDER BY
+    # within files, so we write each (time_control, band) file ourselves, sorted.
+    # Partition columns live in the directory names (hive layout), not in the file.
+    partitions = con.execute("SELECT DISTINCT time_control, band FROM staged ORDER BY ALL").fetchall()
+    for tc, band in partitions:
+        part_dir = index / "positions" / f"time_control={tc}" / f"band={band}"
+        part_dir.mkdir(parents=True)
+        con.execute(
+            f"""
+            COPY (
+                SELECT * EXCLUDE (time_control, band) FROM staged
+                WHERE time_control = {tc} AND band = {band}
+                ORDER BY position_hash
+            ) TO '{(part_dir / "data.parquet").as_posix()}' (FORMAT parquet, COMPRESSION zstd)
+            """
+        )
+    con.execute(
+        f"""
+        COPY (
+            SELECT * FROM read_parquet('{staging}/*/games/*.parquet')
+            ORDER BY source, game_id
+        ) TO '{games_out}' (FORMAT parquet, COMPRESSION zstd)
+        """
+    )
+    print(f"built index in {time.perf_counter() - started:.1f}s -> {index}")
+
+    _report(con, positions_out, games_out)
+
+
+def _report(con: duckdb.DuckDBPyConnection, positions_out: str, games_out: str) -> None:
+    pos = f"read_parquet('{positions_out}/**/*.parquet', hive_partitioning = true)"
+
+    n_rows, n_pos = con.execute(f"SELECT count(*), count(DISTINCT position_hash) FROM {pos}").fetchone()
+    n_games = con.execute(f"SELECT count(*) FROM read_parquet('{games_out}')").fetchone()[0]
+    print(f"{n_games:,} games, {n_rows:,} rows, {n_pos:,} distinct positions")
+
+    # The sort is what makes compression and lookups work (decisions: "sort on write"). Verify it.
+    unsorted = con.execute(
+        f"""
+        SELECT count(*) FROM (
+            SELECT position_hash,
+                   lag(position_hash) OVER (PARTITION BY filename ORDER BY file_row_number) AS prev
+            FROM read_parquet('{positions_out}/**/*.parquet', filename = true, file_row_number = true)
+        ) WHERE position_hash < prev
+        """
+    ).fetchone()[0]
+    print(f"files sorted by position_hash: {'yes' if unsorted == 0 else f'NO ({unsorted:,} breaks)'}")
+
+    print("\nrows by time_control x band:")
+    for tc, band, n in con.execute(
+        f"SELECT time_control, band, count(*) FROM {pos} GROUP BY ALL ORDER BY ALL"
+    ).fetchall():
+        print(f"  tc={tc} band={band}  {n:>12,}")
+
+
+if __name__ == "__main__":
+    build()
