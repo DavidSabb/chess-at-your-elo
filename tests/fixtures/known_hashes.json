@@ -1,0 +1,44 @@
+[
+  {
+    "name": "start",
+    "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+    "polyglot_hex": "0x463b96181691fc9c",
+    "signed": 5060803636482931868
+  },
+  {
+    "name": "1.e4 (ep square set, no capture possible: not hashed)",
+    "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+    "polyglot_hex": "0x823c9b50fd114196",
+    "signed": -9062197578030825066
+  },
+  {
+    "name": "1.e4 d5",
+    "fen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+    "polyglot_hex": "0x0756b94461c50fb0",
+    "signed": 528813709611831216
+  },
+  {
+    "name": "1.e4 d5 2.e5",
+    "fen": "rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+    "polyglot_hex": "0x662fafb965db29d4",
+    "signed": 7363297126586722772
+  },
+  {
+    "name": "1.e4 d5 2.e5 f5 (ep capture possible: hashed)",
+    "fen": "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3",
+    "polyglot_hex": "0x22a48b5a8e47ff78",
+    "signed": 2496273314520498040
+  },
+  {
+    "name": "1.e4 d5 2.e5 f5 3.Ke2 (castling rights lost)",
+    "fen": "rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPPKPPP/RNBQ1BNR b kq - 1 3",
+    "polyglot_hex": "0x652a607ca3f242c1",
+    "signed": 7289745035295343297
+  },
+  {
+    "name": "1.e4 e5 2.Bc4 Nc6 3.Qh5 (worked example)",
+    "fen": "r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3",
+    "polyglot_hex": "0x60171cf67b4bec99",
+    "signed": 6924034797061532825
+  }
+]
