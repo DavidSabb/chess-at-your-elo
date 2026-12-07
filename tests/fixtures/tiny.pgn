@@ -1,0 +1,146 @@
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/schol001"]
+[White "low_white"]
+[Black "low_black"]
+[Result "1-0"]
+[UTCDate "2013.01.05"]
+[WhiteElo "550"]
+[BlackElo "520"]
+[TimeControl "300+0"]
+[Termination "Normal"]
+
+1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
+
+[Event "Rated Rapid game"]
+[Site "https://lichess.org/castle02"]
+[White "castler_w"]
+[Black "castler_b"]
+[Result "1/2-1/2"]
+[UTCDate "2013.01.06"]
+[WhiteElo "1210"]
+[BlackElo "1190"]
+[TimeControl "600+5"]
+[Termination "Normal"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. O-O d6 5. d3 Be6 6. Bxe6 fxe6 7. Nc3 Qd7 8. Be3 O-O-O 9. a3 1/2-1/2
+
+[Event "Rated Bullet game"]
+[Site "https://lichess.org/enpas003"]
+[White "ep_white"]
+[Black "ep_black"]
+[Result "0-1"]
+[UTCDate "2013.01.07"]
+[WhiteElo "800"]
+[BlackElo "600"]
+[TimeControl "60+0"]
+[Termination "Time forfeit"]
+
+1. e4 Nf6 2. e5 d5 3. exd6 cxd6 0-1
+
+[Event "Rated Classical game"]
+[Site "https://lichess.org/promo004"]
+[White "promo_w"]
+[Black "promo_b"]
+[Result "1-0"]
+[UTCDate "2013.01.08"]
+[WhiteElo "599"]
+[BlackElo "1200"]
+[TimeControl "1800+0"]
+[Termination "Normal"]
+
+1. a4 b5 2. axb5 a6 3. bxa6 Bb7 4. axb7 Nc6 5. bxa8=Q 1-0
+
+[Event "Rated Classical game"]
+[Site "https://lichess.org/breyer05"]
+[White "long_w"]
+[Black "long_b"]
+[Result "1/2-1/2"]
+[UTCDate "2013.01.09"]
+[WhiteElo "1500"]
+[BlackElo "1480"]
+[TimeControl "900+15"]
+[Termination "Normal"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7 12. Bc2 Re8 13. Nf1 Bf8 14. Ng3 g6 15. a4 c5 1/2-1/2
+
+[Event "Rated Chess960 game"]
+[Site "https://lichess.org/skip9600"]
+[White "s_w"]
+[Black "s_b"]
+[Result "1-0"]
+[UTCDate "2013.01.10"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+[TimeControl "300+0"]
+[Termination "Normal"]
+[Variant "Chess960"]
+[SetUp "1"]
+[FEN "bbrknnqr/pppppppp/8/8/8/8/PPPPPPPP/BBRKNNQR w HChc - 0 1"]
+
+1. e4 e5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/skipelo0"]
+[White "s_w"]
+[Black "s_b"]
+[Result "1-0"]
+[UTCDate "2013.01.10"]
+[WhiteElo "?"]
+[BlackElo "1000"]
+[TimeControl "300+0"]
+[Termination "Normal"]
+
+1. e4 e5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/skipunfn"]
+[White "s_w"]
+[Black "s_b"]
+[Result "*"]
+[UTCDate "2013.01.10"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+[TimeControl "300+0"]
+[Termination "Unterminated"]
+
+1. e4 e5 *
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/skipabnd"]
+[White "s_w"]
+[Black "s_b"]
+[Result "0-1"]
+[UTCDate "2013.01.10"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+[TimeControl "300+0"]
+[Termination "Abandoned"]
+
+1. e4 0-1
+
+[Event "Rated Correspondence game"]
+[Site "https://lichess.org/skipcorr"]
+[White "s_w"]
+[Black "s_b"]
+[Result "1-0"]
+[UTCDate "2013.01.10"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+[TimeControl "-"]
+[Termination "Normal"]
+
+1. e4 e5 1-0
+
+[Event "Rated Blitz game"]
+[Site "https://lichess.org/skipillg"]
+[White "s_w"]
+[Black "s_b"]
+[Result "1-0"]
+[UTCDate "2013.01.10"]
+[WhiteElo "1000"]
+[BlackElo "1000"]
+[TimeControl "300+0"]
+[Termination "Normal"]
+
+1. e4 e5 2. Ke3 1-0
+
