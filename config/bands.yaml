@@ -1,0 +1,8 @@
+# Rating bands, bucketed on the MOVER's rating (docs/decisions.md D4).
+# Half-open intervals [lo, hi): a rating equal to `hi` belongs to the next band.
+# `hi: null` means no upper bound.
+# Applied in pipeline/index/build.py, so changing these needs a rebuild, not a reparse.
+bands:
+  - { id: 0, label: "0-600", lo: 0, hi: 600 }
+  - { id: 1, label: "600-1200", lo: 600, hi: 1200 }
+  - { id: 2, label: "1200+", lo: 1200, hi: null }

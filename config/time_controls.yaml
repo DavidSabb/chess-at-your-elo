@@ -1,0 +1,10 @@
+# Time-control categories (docs/decisions.md D6).
+# Estimated duration = base + increment_moves * increment, in seconds.
+# A game falls in the first category whose max_seconds it does not exceed (inclusive).
+# Correspondence ("-") is skipped at parse time.
+increment_moves: 40
+categories:
+  - { id: 0, name: bullet, max_seconds: 179 }
+  - { id: 1, name: blitz, max_seconds: 479 }
+  - { id: 2, name: rapid, max_seconds: 1499 }
+  - { id: 3, name: classical, max_seconds: null }

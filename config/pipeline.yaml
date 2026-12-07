@@ -1,0 +1,24 @@
+# Pipeline settings. Reasons for each value are in docs/decisions.md.
+
+# D5: positions emitted per game, starting position included (plies 0..max_plies-1).
+max_plies: 20
+
+# Minimum games in a band cell before a percentage is shown.
+min_sample: 30
+
+# D8: games with these Termination headers are skipped.
+skip_terminations:
+  - Abandoned
+  - Rules infraction
+
+parse:
+  chunk_games: 2000   # games per worker task
+  workers: null       # null = one per CPU core
+
+engine:
+  nodes: 1000000      # D9: node limit, never a time limit
+
+paths:
+  raw: data/raw
+  staging: data/staging
+  index: data/index
