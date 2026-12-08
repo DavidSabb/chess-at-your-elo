@@ -2,8 +2,9 @@
 
     uv run python -m pipeline.index.build
 
-Bands are assigned here from config/bands.yaml (docs/decisions.md D4), so changing cut points
-needs only this step, not a reparse.
+Bands are assigned here from config/bands.yaml (docs/decisions.md D4), after converting each
+row's rating to the chess.com scale with config/rating_scale.yaml (D10). Changing cut points or
+the conversion needs only this step, not a reparse.
 """
 
 from __future__ import annotations
@@ -13,11 +14,13 @@ import time
 
 import duckdb
 
+from pipeline import rating_scale
 from pipeline.config import Config, load_config
 
 
 def band_case_sql(cfg: Config, column: str = "mover_rating") -> str:
-    """CASE expression mapping a rating column to band ids, half-open [lo, hi)."""
+    """CASE expression mapping a chess.com-scale rating expression to band ids, half-open [lo, hi)."""
+    column = f"({column})"
     whens = []
     for b in cfg.bands:
         cond = f"{column} >= {b.lo}" if b.hi is None else f"{column} >= {b.lo} AND {column} < {b.hi}"
@@ -41,7 +44,7 @@ def build(cfg: Config | None = None) -> None:
     con.execute(
         f"""
         CREATE TEMP TABLE staged AS
-        SELECT *, {band_case_sql(cfg)} AS band
+        SELECT *, {band_case_sql(cfg, rating_scale.chesscom_sql("mover_rating", "source"))} AS band
         FROM read_parquet('{staging}/*/positions/*.parquet')
         """
     )
