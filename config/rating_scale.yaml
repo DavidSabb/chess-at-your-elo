@@ -1,0 +1,27 @@
+# Conversion from each source's rating scale to the chess.com rapid scale (docs/decisions.md D10).
+# Bands in bands.yaml are on the chess.com scale; ratings are stored on the source's own scale
+# and converted here, at build time, so a better mapping needs a rebuild but never a reparse.
+#
+# Piecewise-linear between anchor points; beyond the first/last anchor the end segment's slope
+# is extended. Results are clamped at 0.
+#
+# Lichess anchors: lucb3, "Converting chess.com to Lichess ratings: a new data-driven method",
+# 21 Apr 2025 (engine-precision matching, ~75k 10+0 games, rapid only), evaluated at the
+# chess.com ratings below. The 2500 anchor is the author's statement that the gap closes there.
+# https://lichess.org/@/lucb3/blog/converting-chesscom-to-lichess-ratings-a-new-data-driven-method/Ww3v70WB
+sources:
+  lichess:
+    # [source rating, chess.com rapid rating]
+    anchors:
+      - [694, 300]
+      - [800, 400]
+      - [979, 600]
+      - [1165, 800]
+      - [1352, 1000]
+      - [1518, 1200]
+      - [1659, 1400]
+      - [2500, 2500]
+  chesscom:
+    anchors:
+      - [0, 0]
+      - [3000, 3000]
