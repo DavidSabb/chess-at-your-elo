@@ -23,7 +23,7 @@ Bands are not assigned yet.
 | game_id       | BIGINT   | decoded source id (D7) |
 | source        | TINYINT  | 0 Lichess, 1 chess.com (D7) |
 | ply           | SMALLINT | 0 = starting position |
-| band          | TINYINT  | from `config/bands.yaml` (D4); partition key |
+| band          | TINYINT  | from `config/bands.yaml`, after converting `mover_rating` to the chess.com scale (D4, D10, D11); partition key |
 
 ## Index: games
 

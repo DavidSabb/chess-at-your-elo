@@ -15,13 +15,18 @@ Draft. Fill in as the corpus and analysis take shape; this becomes part of the w
 _To fill in:_ which source, which months, how players were selected, total games before and
 after filtering, skip counts by reason (printed by `run_parse.py`).
 
+Band study (notebook 02): Lichess, November 2026, first 1.5 GB of the monthly dump (about 4.6M
+games read). At most 3,000 games were kept per time control and 100-point bin of White's rating,
+about 210k games in all.
+
 Development corpus: Lichess, 2013-01. Early Lichess has very few players under 1000, so this
 month is for testing the pipeline only. No findings are drawn from it.
 
 ## Known limitations
 
-- **Rating scales are not interchangeable.** A Lichess 800 is not a chess.com 800. The mapping
-  must be estimated and stated before presenting Lichess-built numbers in chess.com bands.
+- **Rating scales are not interchangeable.** A Lichess 800 is not a chess.com 800. Ratings are
+  converted with the lucb3 mapping (decisions.md D10), which is rapid-only and extrapolated below
+  chess.com 300.
 - **Sampling bias.** Players reachable through leaderboards, clubs or country lists are not a
   random sample.
 - **Position sparsity.** Beyond roughly move 10 the tree fans out faster than any sample fills it.

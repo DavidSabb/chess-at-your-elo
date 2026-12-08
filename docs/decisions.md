@@ -56,6 +56,9 @@ The `games` table stores the result from **White's** perspective with the same �
   from `config/bands.yaml`, **not** at parse time. Changing cut points means rebuilding the
   index from staging (minutes), not reparsing PGNs (hours).
 
+- Cut points are on the **chess.com rapid scale** and are converted per source (D10). The values
+  themselves come from D11.
+
 **Revisit if:** the band cut-point analysis (notebook 02) says otherwise. That's a config change.
 
 ## D5 — Ply cap: 20 positions per game, starting position included (2026-12-07)
@@ -111,3 +114,59 @@ Time forfeits are **kept**: losing on time is a real outcome at these ratings.
 Value in `config/pipeline.yaml` (`engine.nodes`). Time limits give different numbers on
 different machines and make results irreproducible. Record the Stockfish version alongside
 every evaluation run.
+
+## D10 — Ratings stay on each source's scale; bands use the chess.com rapid scale (2026-12-08)
+
+Every row stores the rating exactly as its source reported it. At build time,
+`pipeline/rating_scale.py` converts it to the chess.com rapid scale with a piecewise-linear
+mapping (`config/rating_scale.yaml`), and only then is the band assigned.
+
+**Why:** the product's users are on chess.com, but most of the data is Lichess. A Lichess 1000
+is roughly a chess.com 650, so using Lichess numbers directly as chess.com bands would put every
+game in the wrong band. Converting at build time means a better mapping is a rebuild, not a
+reparse.
+
+**Which mapping: lucb3 (2025), not ChessGoals.**
+- It covers chess.com rapid 300 and up. ChessGoals has no rows below chess.com blitz 500
+  (about rapid 815), so it cannot place the low edges this project cares about.
+- It matches players on engine-measured play quality (about 75k 10+0 games), which is what bands
+  are meant to separate. ChessGoals is a self-reported survey.
+- Where both have data, ChessGoals sits 80–120 chess.com points lower. The edges would shift by
+  about that much; notebook 02's conclusions would not change.
+
+Sources: https://lichess.org/@/lucb3/blog/converting-chesscom-to-lichess-ratings-a-new-data-driven-method/Ww3v70WB ·
+https://chessgoals.com/rating-comparison/
+
+**Limits:** rapid only, but applied to every time control. Below Lichess 694 (chess.com 300) the
+mapping is extrapolated, and Lichess has no ratings under 400 at all.
+
+**Revisit when:** a chess.com sample exists. Validate the mapping on it, and replace it if the
+two sources' skill curves don't line up.
+
+## D11 — Bands: 0–400 / 400–700 / 700–1300 / 1300+ on the chess.com scale (2026-12-08)
+
+Replaces 0–600 / 600–1200 / 1200+. Full analysis: `analysis/notebooks/02_band_cutpoints.ipynb`.
+
+**Evidence:** about 210k Lichess games from November 2026, stratified by rating, 13.4M moves.
+Three engine-free skill measures were computed per 100-point bin of the mover's rating: blunder
+rate (material left en prise), punish rate (material taken when it was hanging) and mate-in-1
+found. Fisher–Jenks natural breaks on those measures repeatedly put edges at Lichess 800, 1100
+and 1600, which is about chess.com 400, 730 and 1320.
+
+- Play changes fastest at the bottom. The blunder rate falls about 1.5 points per 100 rating
+  points below Lichess 1000, against about 0.1 above 1600. The old 0–600 band spanned a halving of
+  the blunder rate (15.9% → 6.7%).
+- Share of between-bin variation explained: **current bands 0.81, new bands 0.91**, and 0.96 with
+  an extra split at chess.com 200.
+- Opening move choice drifts with rating but too gradually to place edges: neighbouring bins
+  differ only slightly more than random halves of the same bin.
+
+**Why four bands and not five:** fit gains flatten after four, and every extra band splits the
+games available per position in Played Here. The likely fifth edge (chess.com ~200) depends on
+extrapolating the conversion below its data, so it waits for chess.com data.
+
+**Least certain edge:** 1300. It sits next to Lichess 1500, where new accounts start, which
+distorts that bin.
+
+**Revisit when:** chess.com data exists (test the 200 split and the conversion), and again with
+Stockfish evaluations in Phase 2 (re-run the breaks on centipawn loss).
