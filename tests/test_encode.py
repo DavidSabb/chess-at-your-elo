@@ -58,7 +58,7 @@ def test_signed_hash_in_bigint_range():
 
 @pytest.mark.parametrize(
     "rating, band",
-    [(0, 0), (599, 0), (600, 1), (1199, 1), (1200, 2), (3000, 2)],
+    [(0, 0), (399, 0), (400, 1), (699, 1), (700, 2), (1299, 2), (1300, 3), (3000, 3)],
 )
 def test_band_edges_are_half_open(cfg, rating, band):
     assert encode.band_of(rating, cfg.bands) == band
