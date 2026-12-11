@@ -12,7 +12,6 @@ import duckdb
 
 from pipeline.config import ROOT
 
-STUDY = (ROOT / "data" / "samples" / "band_study").as_posix()
 BIN = 100
 
 # A move counts toward per-move skill rates only if the mover had at least this many seconds
@@ -20,16 +19,19 @@ BIN = 100
 MIN_CLOCK = 15
 
 
-def connect() -> duckdb.DuckDBPyConnection:
+def connect(study: str = "band_study") -> duckdb.DuckDBPyConnection:
+    """Views over one study's output folder (data/samples/<study>/)."""
+    base = (ROOT / "data" / "samples" / study).as_posix()
     con = duckdb.connect()
     for name in ("moves", "openings", "games"):
-        con.execute(f"CREATE VIEW {name} AS SELECT * FROM read_parquet('{STUDY}/{name}/*.parquet')")
+        con.execute(f"CREATE VIEW {name} AS SELECT * FROM read_parquet('{base}/{name}/*.parquet')")
     return con
 
 
 def wilson(k: np.ndarray, n: np.ndarray, z: float = 1.96) -> tuple[np.ndarray, np.ndarray]:
     """95% Wilson score interval for a binomial proportion."""
-    p = np.where(n > 0, k / np.maximum(n, 1), np.nan)
+    n = np.where(n > 0, n, np.nan)  # empty bins give NaN, not a divide-by-zero warning
+    p = k / n
     denom = 1 + z**2 / n
     centre = (p + z**2 / (2 * n)) / denom
     half = z * np.sqrt(p * (1 - p) / n + z**2 / (4 * n**2)) / denom

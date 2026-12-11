@@ -1,6 +1,7 @@
 """Per-move skill signals for the band study, computed without an engine.
 
     uv run python -m analysis.band_study.features data/samples/lichess_2026-11_sample.pgn
+    uv run python -m analysis.band_study.features data/raw/chesscom/chesscom_2026-11_sample.pgn --name band_study_chesscom
 
 For every position in every sampled game:
 
@@ -218,8 +219,8 @@ def analyse_chunk(texts: list[str], out_dir: str, chunk_no: int) -> Counter:
     return stats
 
 
-def run(pgn: Path, chunk: int = 500) -> Path:
-    out_dir = ROOT / "data" / "samples" / "band_study"
+def run(pgn: Path, name: str = "band_study", chunk: int = 500) -> Path:
+    out_dir = ROOT / "data" / "samples" / name
     if out_dir.exists():
         shutil.rmtree(out_dir)
     for sub in ("moves", "openings", "games"):
@@ -252,5 +253,6 @@ def run(pgn: Path, chunk: int = 500) -> Path:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Per-move skill signals for the band study.")
     ap.add_argument("pgn", type=Path)
+    ap.add_argument("--name", default="band_study", help="output folder under data/samples/")
     args = ap.parse_args()
-    run(args.pgn)
+    run(args.pgn, args.name)
