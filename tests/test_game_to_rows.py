@@ -90,3 +90,40 @@ def test_ply_cap(tiny_games, cfg):
 def test_skipped_games(tiny_games, cfg, gid, reason):
     with pytest.raises(SkipGame, match=reason):
         parse_game(tiny_games[gid], cfg)
+
+
+@pytest.fixture(scope="module")
+def chesscom_games():
+    games = []
+    with open(FIXTURES / "chesscom.pgn", encoding="utf-8") as f:
+        while (g := chess.pgn.read_game(f)) is not None:
+            games.append(g)
+    return games
+
+
+def test_chesscom_game_parses(chesscom_games, cfg):
+    parsed = parse_game(chesscom_games[0], cfg)
+    assert parsed.record["source"] == encode.SOURCE_CHESSCOM
+    assert parsed.record["game_id"] == 186466981288
+    assert parsed.record["time_control"] == 2  # "600": 10 minutes, no increment -> rapid
+    assert parsed.record["result"] == -1
+    assert {r["source"] for r in parsed.rows} == {encode.SOURCE_CHESSCOM}
+    assert parsed.rows[0]["mover_rating"] == 312 and parsed.rows[1]["mover_rating"] == 298
+
+
+def test_chesscom_abandoned_and_daily_are_skipped(chesscom_games, cfg):
+    with pytest.raises(SkipGame, match="termination"):
+        parse_game(chesscom_games[1], cfg)
+    with pytest.raises(SkipGame, match="correspondence"):
+        parse_game(chesscom_games[2], cfg)
+
+
+def test_unknown_source_is_skipped(tiny_games, cfg):
+    game = tiny_games["schol001"]
+    original = game.headers["Site"]
+    game.headers["Site"] = "https://example.org/abc"
+    try:
+        with pytest.raises(SkipGame, match="unknown_source"):
+            parse_game(game, cfg)
+    finally:
+        game.headers["Site"] = original

@@ -81,13 +81,16 @@ def band_of(rating: int, bands: tuple[Band, ...]) -> int:
 def time_control_of(
     tc: str, categories: tuple[TimeControlCategory, ...], increment_moves: int
 ) -> int | None:
-    """'300+0' -> category id. None for correspondence ('-') or unparseable values."""
+    """'300+0' (Lichess) or '600' (chess.com, no increment) -> category id.
+
+    None for correspondence ('-' on Lichess, '1/86400' for chess.com daily) or unparseable values.
+    """
     base_str, sep, inc_str = tc.partition("+")
-    if not sep:
-        return None
     try:
-        base, inc = int(base_str), int(inc_str)
+        base, inc = int(base_str), int(inc_str) if sep else 0
     except ValueError:
+        return None
+    if base <= 0:
         return None
     seconds = base + increment_moves * inc
     for c in categories:
@@ -128,3 +131,12 @@ def int_to_lichess_id(n: int) -> str:
 def lichess_id_from_site(site: str) -> str:
     """'https://lichess.org/abcdEFGH' -> 'abcdEFGH'."""
     return site.rstrip("/").rsplit("/", 1)[-1][:LICHESS_ID_LEN]
+
+
+def chesscom_id_from_url(url: str) -> int:
+    """'https://www.chess.com/game/live/186466981288' -> 186466981288. Only live games have
+    numeric ids in this form; daily (correspondence) games are skipped before this point."""
+    tail = url.rstrip("/").rsplit("/", 1)[-1]
+    if "/game/live/" not in url or not tail.isdigit():
+        raise ValueError(f"not a chess.com live game url: {url!r}")
+    return int(tail)

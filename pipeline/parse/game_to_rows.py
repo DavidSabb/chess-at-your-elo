@@ -48,6 +48,20 @@ def _rating(headers: chess.pgn.Headers, key: str) -> int:
     return rating
 
 
+def _game_id(h: chess.pgn.Headers) -> tuple[int, int]:
+    """(game_id, source) from the headers. Lichess: base-62 id in Site. chess.com: numeric id in
+    Link (the sampler writes the numeric game url there; see pipeline/collect/chesscom.py)."""
+    site = h.get("Site", "")
+    try:
+        if "lichess.org" in site:
+            return encode.lichess_id_to_int(encode.lichess_id_from_site(site)), encode.SOURCE_LICHESS
+        if site.lower() == "chess.com":
+            return encode.chesscom_id_from_url(h.get("Link", "")), encode.SOURCE_CHESSCOM
+    except (ValueError, KeyError):
+        raise SkipGame("bad_game_id") from None
+    raise SkipGame("unknown_source")
+
+
 def parse_game(game: chess.pgn.Game, cfg: Config) -> ParsedGame:
     h = game.headers
 
@@ -57,7 +71,8 @@ def parse_game(game: chess.pgn.Game, cfg: Config) -> ParsedGame:
         raise SkipGame("variant")
     if "FEN" in h or h.get("SetUp") == "1":
         raise SkipGame("custom_start")
-    if h.get("Termination") in cfg.skip_terminations:
+    termination = h.get("Termination", "").lower()
+    if any(t.lower() in termination for t in cfg.skip_terminations):
         raise SkipGame("termination")
 
     white_result = encode.result_for_white(h.get("Result", "*"))
@@ -70,11 +85,7 @@ def parse_game(game: chess.pgn.Game, cfg: Config) -> ParsedGame:
 
     ratings = (_rating(h, "WhiteElo"), _rating(h, "BlackElo"))
 
-    try:
-        game_id = encode.lichess_id_to_int(encode.lichess_id_from_site(h.get("Site", "")))
-    except (ValueError, KeyError):
-        raise SkipGame("bad_game_id") from None
-    source = encode.SOURCE_LICHESS
+    game_id, source = _game_id(h)
 
     moves = list(game.mainline_moves())
     if not moves:
