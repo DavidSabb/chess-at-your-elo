@@ -44,7 +44,7 @@ def build(cfg: Config | None = None) -> None:
     con.execute(
         f"""
         CREATE TEMP TABLE staged AS
-        SELECT *, {band_case_sql(cfg, rating_scale.chesscom_sql("mover_rating", "source"))} AS band
+        SELECT *, {band_case_sql(cfg, rating_scale.chesscom_sql("mover_rating", "source", "time_control"))} AS band
         FROM read_parquet('{staging}/*/positions/*.parquet')
         """
     )

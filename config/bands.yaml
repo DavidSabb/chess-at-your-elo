@@ -1,11 +1,11 @@
 # Rating bands, bucketed on the MOVER's rating (docs/decisions.md D4), on the chess.com rapid
 # scale. Ratings from other sources are converted first with rating_scale.yaml (D10).
-# Cut points come from analysis/notebooks/02_band_cutpoints.ipynb (D11).
+# Cut points come from analysis/notebooks/03_chesscom_validation.ipynb (D13), replacing D11.
 # Half-open intervals [lo, hi): a rating equal to `hi` belongs to the next band.
 # `hi: null` means no upper bound.
 # Applied in pipeline/index/build.py, so changing these needs a rebuild, not a reparse.
 bands:
-  - { id: 0, label: "0-400", lo: 0, hi: 400 }
-  - { id: 1, label: "400-700", lo: 400, hi: 700 }
-  - { id: 2, label: "700-1300", lo: 700, hi: 1300 }
-  - { id: 3, label: "1300+", lo: 1300, hi: null }
+  - { id: 0, label: "0-200", lo: 0, hi: 200 }
+  - { id: 1, label: "200-500", lo: 200, hi: 500 }
+  - { id: 2, label: "500-900", lo: 500, hi: 900 }
+  - { id: 3, label: "900+", lo: 900, hi: null }

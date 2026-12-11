@@ -58,7 +58,7 @@ def test_signed_hash_in_bigint_range():
 
 @pytest.mark.parametrize(
     "rating, band",
-    [(0, 0), (399, 0), (400, 1), (699, 1), (700, 2), (1299, 2), (1300, 3), (3000, 3)],
+    [(0, 0), (199, 0), (200, 1), (499, 1), (500, 2), (899, 2), (900, 3), (3000, 3)],
 )
 def test_band_edges_are_half_open(cfg, rating, band):
     assert encode.band_of(rating, cfg.bands) == band
@@ -76,13 +76,17 @@ def test_band_edges_are_half_open(cfg, rating, band):
         ("600+0", 2),
         ("900+15", 3),   # 1500s: first classical value
         ("1800+0", 3),
+        ("60", 0),       # chess.com: no increment written
+        ("180", 1),
+        ("600", 2),
+        ("1800", 3),
     ],
 )
 def test_time_control_categories(cfg, tc, category):
     assert encode.time_control_of(tc, cfg.tc_categories, cfg.tc_increment_moves) == category
 
 
-@pytest.mark.parametrize("tc", ["-", "", "abc", "300"])
+@pytest.mark.parametrize("tc", ["-", "", "abc", "1/86400", "0", "+5"])
 def test_time_control_rejects_correspondence_and_junk(cfg, tc):
     assert encode.time_control_of(tc, cfg.tc_categories, cfg.tc_increment_moves) is None
 
@@ -107,3 +111,10 @@ def test_lichess_id_round_trip(gid):
 def test_lichess_id_from_site():
     assert encode.lichess_id_from_site("https://lichess.org/abcdEFGH") == "abcdEFGH"
     assert encode.lichess_id_from_site("https://lichess.org/abcdEFGH/") == "abcdEFGH"
+
+
+def test_chesscom_id_from_url():
+    assert encode.chesscom_id_from_url("https://www.chess.com/game/live/186466981288") == 186466981288
+    for bad in ("https://www.chess.com/game/daily/123", "https://www.chess.com/game/live/5c6ab08b-d799"):
+        with pytest.raises(ValueError):
+            encode.chesscom_id_from_url(bad)

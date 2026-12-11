@@ -1,27 +1,45 @@
-# Conversion from each source's rating scale to the chess.com rapid scale (docs/decisions.md D10).
+# Conversion from each source's rating scale to the chess.com rapid scale (docs/decisions.md D10, D12, D13).
 # Bands in bands.yaml are on the chess.com scale; ratings are stored on the source's own scale
 # and converted here, at build time, so a better mapping needs a rebuild but never a reparse.
 #
 # Piecewise-linear between anchor points; beyond the first/last anchor the end segment's slope
 # is extended. Results are clamped at 0.
 #
-# Lichess anchors: lucb3, "Converting chess.com to Lichess ratings: a new data-driven method",
-# 21 Apr 2025 (engine-precision matching, ~75k 10+0 games, rapid only), evaluated at the
-# chess.com ratings below. The 2500 anchor is the author's statement that the gap closes there.
+# Lichess anchors: measured in analysis/notebooks/03_chesscom_validation.ipynb (decisions.md D13).
+# For each chess.com rapid bin (midpoints 150-750), the Lichess rapid rating with the same
+# blunder rate and punish rate (the two measures averaged, rounded to 10). Above chess.com ~850
+# both skill curves are flat, so nothing can be measured there; the last segment runs to
+# lucb3's statement that the two scales meet at 2500. This replaces lucb3's own anchors, which
+# placed Lichess players up to ~180 chess.com points too high.
 # https://lichess.org/@/lucb3/blog/converting-chesscom-to-lichess-ratings-a-new-data-driven-method/Ww3v70WB
 sources:
   lichess:
     # [source rating, chess.com rapid rating]
     anchors:
-      - [694, 300]
-      - [800, 400]
-      - [979, 600]
-      - [1165, 800]
-      - [1352, 1000]
-      - [1518, 1200]
-      - [1659, 1400]
+      - [490, 150]
+      - [660, 250]
+      - [820, 350]
+      - [970, 450]
+      - [1090, 550]
+      - [1200, 650]
+      - [1310, 750]
       - [2500, 2500]
   chesscom:
+    # Rapid (and the 30-minute+ games chess.com rates as rapid) is the target scale itself.
+    # Bullet is left as-is: its skill curve flattens early and the match against rapid is noisy
+    # (notebook 03).
     anchors:
       - [0, 0]
       - [3000, 3000]
+    by_time_control:
+      # chess.com blitz -> chess.com rapid by equal blunder rate, notebook 03 (2026-11 sample,
+      # ~1,500 games per 100-point bin). Smoothed through the measured points; above blitz ~1000
+      # both curves are flat, so the gap is closed linearly to 3000. ChessGoals' survey puts
+      # blitz 500 at rapid ~815, against ~720 here (decisions.md D12).
+      blitz:
+        - [100, 160]
+        - [450, 585]
+        - [600, 880]
+        - [950, 1220]
+        - [1500, 1540]
+        - [3000, 3000]
