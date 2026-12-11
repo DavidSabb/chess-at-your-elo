@@ -8,8 +8,8 @@ Lichess cannot cover the core audience on its own.
 ## Plan
 
 - **Lichess** is fine for developing and checking methods from chess.com ~600 upwards.
-- **The bottom band (chess.com under ~600) can only come from chess.com games.** That needs a sampler for the chess.com API (`pipeline/collect/chesscom.py`): pick players across low ratings, pull their monthly archives, and document how they were chosen (the sampling frame).
-- **Store ratings on each site's own scale** and convert to chess.com bands with a stated mapping. The two published conversions disagree by about 70 points around chess.com 1000, so pick one and record why in `docs/decisions.md`. **Done: lucb3, see decisions.md D10.** The band
+- **The bottom band (chess.com under ~600) can only come from chess.com games.** That needs a sampler for the chess.com API (`pipeline/collect/chesscom.py`): pick players across low ratings, pull their monthly archives, and document how they were chosen (the sampling frame). **Done: 67,500 games from November 2026, chess.com 100–1600. See `03_chesscom_validation.ipynb` and docs/methodology.md.**
+- **Store ratings on each site's own scale** and convert to chess.com bands with a stated mapping. The two published conversions disagree by about 70 points around chess.com 1000, so pick one and record why in `docs/decisions.md`. **Done: first lucb3 (D10), then replaced by a mapping measured on the chess.com sample (D13).** The band
   study that uses it is `02_band_cutpoints.ipynb`.
 
 ## Reference numbers

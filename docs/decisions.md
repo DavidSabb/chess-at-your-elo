@@ -83,7 +83,9 @@ Estimated duration = `base + 40 × increment` seconds.
 | rapid     | 480 – 1499 |
 | classical | ≥ 1500 |
 
-Correspondence games (`TimeControl "-"`) are skipped.
+chess.com writes `TimeControl` without a `+` when there is no increment (`"600"`), so a missing
+increment counts as 0. Correspondence is skipped: `"-"` on Lichess, `"1/86400"` (days per move)
+for chess.com daily games, and any base of 0 or less.
 
 **Revisit when:** validating on chess.com data. chess.com draws its own boundaries; check edge
 cases such as 10+0, 3+2 and 2+1 against chess.com's labels and map per source if they disagree.
@@ -95,6 +97,10 @@ cases such as 10+0, 3+2 and 2+1 against chess.com's labels and map per source if
   numeric id could collide.
 - Lichess game ids are 8-character base-62 strings. They are decoded to an integer
   (62^8 < 2^48), which is reversible, so the URL can be rebuilt at serving time.
+- chess.com live games have numeric ids. Their PGN `Link` header now carries a UUID, so the
+  chess.com sampler rewrites `Link` to the numeric game url before saving
+  (`pipeline/collect/chesscom.py`); the parser reads the id from there. The source is read from
+  `Site` (`lichess.org/...` or `Chess.com`); any other site is skipped as `unknown_source`.
 - Player names, both ratings, date and `total_plies` live in a `games` table, one row per game.
   Names are stored once per game, not 20 times.
 
@@ -104,8 +110,9 @@ Keeping them separate keeps the index narrow.
 ## D8 — Games skipped at parse time (2026-12-07)
 
 Skipped, with a counted reason: non-standard variant, custom starting position (`SetUp`/`FEN`),
-missing rating, unfinished result (`*`), correspondence, `Termination` of `Abandoned` or
-`Rules infraction`, and any game python-chess reports parse errors for.
+missing rating, unfinished result (`*`), correspondence, unknown source, a `Termination` that
+contains `Abandoned` or `Rules infraction` (case-insensitive substring, so chess.com's
+"X won - game abandoned" also matches), and any game python-chess reports parse errors for.
 
 Time forfeits are **kept**: losing on time is a real outcome at these ratings.
 
@@ -116,6 +123,9 @@ different machines and make results irreproducible. Record the Stockfish version
 every evaluation run.
 
 ## D10 — Ratings stay on each source's scale; bands use the chess.com rapid scale (2026-12-08)
+
+> **Mapping superseded by D13 (2026-12-11).** The principle (store as reported, convert at
+> build time) stands; the lucb3 anchors were replaced by measured ones.
 
 Every row stores the rating exactly as its source reported it. At build time,
 `pipeline/rating_scale.py` converts it to the chess.com rapid scale with a piecewise-linear
@@ -143,7 +153,14 @@ mapping is extrapolated, and Lichess has no ratings under 400 at all.
 **Revisit when:** a chess.com sample exists. Validate the mapping on it, and replace it if the
 two sources' skill curves don't line up.
 
+**Checked 2026-12-11 (notebook 03): the curves don't line up.** On a 67,500-game chess.com
+sample, lucb3 places Lichess players ~40 chess.com points too high at chess.com 350 and ~150–180
+too high at 550–850. Above ~900 the check isn't possible, because both skill curves are flat.
+Replaced, see D13.
+
 ## D11 — Bands: 0–400 / 400–700 / 700–1300 / 1300+ on the chess.com scale (2026-12-08)
+
+> **Superseded by D13 (2026-12-11).** Kept for the record.
 
 Replaces 0–600 / 600–1200 / 1200+. Full analysis: `analysis/notebooks/02_band_cutpoints.ipynb`.
 
@@ -170,3 +187,61 @@ distorts that bin.
 
 **Revisit when:** chess.com data exists (test the 200 split and the conversion), and again with
 Stockfish evaluations in Phase 2 (re-run the breaks on centipawn loss).
+
+## D12 — chess.com blitz is converted to the chess.com rapid scale (2026-12-11)
+
+chess.com keeps a separate rating per time class, and the same number means different play:
+in notebook 03 a blitz player blunders like a rapid player ~65–135 points higher at blitz
+150–450, and ~260–300 higher at blitz 550–950. The gap closes towards blitz 1500.
+`config/rating_scale.yaml` now allows anchors per (source, time control), and chess.com blitz
+gets its own mapping, smoothed through the measured points and rejoining identity at 3000.
+The index build passes `time_control` to the conversion.
+
+- **Bullet stays as-is.** Its skill curve is flat from bullet ~700, so the equal-skill match
+  swings ±200 points and isn't usable.
+- **The time control used is this project's category (D6), not chess.com's label.** In a cache of
+  1.1M chess.com games they disagree on 0.2%: 30-minute+ games (chess.com rapid, here classical;
+  their rapid rating is the target scale, so no harm) and 5+5 (chess.com blitz, here rapid;
+  0.03% of games, converted as rapid).
+
+**Cross-check:** ChessGoals' survey puts blitz 500 at rapid ~815, against ~710 here.
+
+## D13 — Measured Lichess mapping; bands 0–200 / 200–500 / 500–900 / 900+ (2026-12-11)
+
+Replaces D10's lucb3 anchors and D11's bands. Full analysis:
+`analysis/notebooks/03_chesscom_validation.ipynb`.
+
+**Mapping.** For each chess.com rapid bin from 100 to 799, the Lichess rapid rating where players
+blunder, and take hanging material, at the same rate. The two measures were averaged and rounded
+to 10. Anchors (Lichess → chess.com): 490→150, 660→250, 820→350, 970→450, 1090→550, 1200→650,
+1310→750, then a straight line to 2500→2500, lucb3's statement that the scales meet there.
+- lucb3 placed Lichess players ~40 chess.com points too high at 350 and ~150–180 too high at
+  550–850. A Lichess 1200 is now chess.com 650 rather than ~835.
+- The direction agrees with ChessGoals' survey.
+- Above chess.com ~850 nothing could be measured, because both skill curves are flat. The last
+  segment is an assumption.
+
+**Bands.** Natural breaks on chess.com rapid games alone (100–1600) put edges at 200 / 500 / 900
+for four bands:
+
+| bands | GVF, chess.com rapid (notebook 03) | GVF, Lichess blitz+rapid (notebook 02 sample) |
+|---|---|---|
+| D11: 400 / 700 / 1300 | 0.88 | 0.91 (lucb3) |
+| **D13: 200 / 500 / 900** | **0.94** | 0.91 (new mapping) |
+
+- **200** is now measured, not extrapolated. Below it, players blunder on 14.8% of moves against
+  11.9% at 200–299, and find a mate in one 28% of the time against 38%.
+- **500 and 900** are where D11's Lichess edges (Lichess 1100 and ~1400–1600) land under the
+  corrected mapping.
+- Read through the new mapping, D11's own Lichess evidence fits the new bands as well as it fit
+  the old ones.
+
+**Limits:**
+- The chess.com sample is snowball-drawn through matchmaking.
+- It covers chess.com 100–1600 only.
+- The measures are engine-free proxies.
+- The 900+ band is wide (Lichess ~1410 to the top). That suits the product, whose users are
+  under 1200, but it means 900+ is "everyone stronger", not a peer group.
+
+**Revisit when:** Stockfish evaluations exist (Phase 2). Redo the matching and the breaks on
+centipawn loss, and test the top of the mapping above chess.com 850.
