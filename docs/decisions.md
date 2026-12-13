@@ -245,3 +245,27 @@ for four bands:
 
 **Revisit when:** Stockfish evaluations exist (Phase 2). Redo the matching and the breaks on
 centipawn loss, and test the top of the mapping above chess.com 850.
+
+## D14 — Empirical score and position lookup (2026-12-12)
+
+Code: `pipeline/metrics/empirical_score.py`, `pipeline/index/lookup.py`.
+
+- **Score** = (wins + half the draws) / games, from the side to move, in the mover's band.
+- **One count per game.** If a position repeats within a game, only the first visit counts.
+- **Intervals** are 95% Wilson. They treat the score as a win rate, so they are slightly wide when
+  there are draws.
+- **Minimum sample** applies to every rate shown, for the position and for each move. Below it, only
+  the count is shown.
+- **Baseline.** A position's score is shown next to that side's score over all games in the band.
+  The samples are stratified on White's rating, so the baseline is not always near 50% (Black at
+  0–200 scores 42%).
+- **Fallback.** If no game in the band reached the position, the lookup walks back to the nearest
+  ancestor with at least one game and reports how many plies back it is. A position with a few
+  games is not skipped: its games are listed, without a rate. This needs the move list, not only a
+  FEN. Positions past the 20-ply cap (D5) always fall back.
+- **Game order:** longest continuation after the position first, as in the proposal.
+- **Corpora are listed in `config/pipeline.yaml`** (`index.corpora`). The build used to take
+  everything in staging, which mixed the 2013 development month into results.
+
+`data/index/position_stats.parquet` holds the same numbers precomputed, for cells that meet the
+minimum sample. It has the columns of the proposal's MySQL table, except `engine_cp`.

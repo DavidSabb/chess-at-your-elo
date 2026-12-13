@@ -15,6 +15,13 @@ parse:
   chunk_games: 2000   # games per worker task
   workers: null       # null = one per CPU core
 
+index:
+  # Staging folders that go into the index (D14). The 2013 development month is left out on
+  # purpose; build it alone with `python -m pipeline.index.build --corpus <name>`.
+  corpora:
+    - chesscom_2026-11_sample
+    - lichess_2026-11_sample
+
 engine:
   nodes: 1000000      # D9: node limit, never a time limit
 

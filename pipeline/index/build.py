@@ -1,6 +1,9 @@
 """Staging Parquet -> the index: partitioned by time_control and band, sorted by position_hash.
 
     uv run python -m pipeline.index.build
+    uv run python -m pipeline.index.build --corpus lichess_db_standard_rated_2013-01
+
+The corpora come from config/pipeline.yaml (`index.corpora`) unless given with --corpus.
 
 Bands are assigned here from config/bands.yaml (docs/decisions.md D4), after converting each
 row's rating to the chess.com scale with config/rating_scale.yaml (D10). Changing cut points or
@@ -9,6 +12,7 @@ the conversion needs only this step, not a reparse.
 
 from __future__ import annotations
 
+import argparse
 import shutil
 import time
 
@@ -28,9 +32,19 @@ def band_case_sql(cfg: Config, column: str = "mover_rating") -> str:
     return f"CAST(CASE {' '.join(whens)} END AS TINYINT)"
 
 
-def build(cfg: Config | None = None) -> None:
+def _sources(cfg: Config, corpora: tuple[str, ...], kind: str) -> str:
+    """read_parquet(...) over one kind of staging file ('positions' or 'games') for `corpora`."""
+    globs = ", ".join(f"'{(cfg.staging_dir / c / kind).as_posix()}/*.parquet'" for c in corpora)
+    return f"read_parquet([{globs}])"
+
+
+def build(cfg: Config | None = None, corpora: tuple[str, ...] | None = None) -> None:
     cfg = cfg or load_config()
-    staging = cfg.staging_dir.as_posix()
+    corpora = corpora or cfg.corpora
+    # Checked before the old index is deleted.
+    missing = [c for c in corpora if not any((cfg.staging_dir / c / "positions").glob("*.parquet"))]
+    if missing:
+        raise SystemExit(f"not in {cfg.staging_dir}: {', '.join(missing)}. Parse them first (run_parse.py).")
     index = cfg.index_dir
     if index.exists():
         shutil.rmtree(index)
@@ -45,7 +59,7 @@ def build(cfg: Config | None = None) -> None:
         f"""
         CREATE TEMP TABLE staged AS
         SELECT *, {band_case_sql(cfg, rating_scale.chesscom_sql("mover_rating", "source", "time_control"))} AS band
-        FROM read_parquet('{staging}/*/positions/*.parquet')
+        FROM {_sources(cfg, corpora, "positions")}
         """
     )
     # One COPY per partition. DuckDB's PARTITION_BY writes in parallel and does not keep ORDER BY
@@ -67,12 +81,13 @@ def build(cfg: Config | None = None) -> None:
     con.execute(
         f"""
         COPY (
-            SELECT * FROM read_parquet('{staging}/*/games/*.parquet')
+            SELECT * FROM {_sources(cfg, corpora, "games")}
             ORDER BY source, game_id
         ) TO '{games_out}' (FORMAT parquet, COMPRESSION zstd)
         """
     )
     print(f"built index in {time.perf_counter() - started:.1f}s -> {index}")
+    print(f"corpora: {', '.join(corpora)}")
 
     _report(con, positions_out, games_out)
 
@@ -104,4 +119,7 @@ def _report(con: duckdb.DuckDBPyConnection, positions_out: str, games_out: str) 
 
 
 if __name__ == "__main__":
-    build()
+    ap = argparse.ArgumentParser(description="Build the position index from staging.")
+    ap.add_argument("--corpus", action="append", help="staging folder to use instead of the configured ones; repeatable")
+    args = ap.parse_args()
+    build(corpora=tuple(args.corpus) if args.corpus else None)

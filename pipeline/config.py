@@ -37,6 +37,7 @@ class Config:
     skip_terminations: frozenset[str]
     chunk_games: int
     workers: int | None
+    corpora: tuple[str, ...]
     engine_nodes: int
     raw_dir: Path
     staging_dir: Path
@@ -67,6 +68,7 @@ def load_config() -> Config:
         skip_terminations=frozenset(pipe["skip_terminations"]),
         chunk_games=pipe["parse"]["chunk_games"],
         workers=pipe["parse"]["workers"],
+        corpora=tuple(pipe["index"]["corpora"]),
         engine_nodes=pipe["engine"]["nodes"],
         raw_dir=ROOT / pipe["paths"]["raw"],
         staging_dir=ROOT / pipe["paths"]["staging"],

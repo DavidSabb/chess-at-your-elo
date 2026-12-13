@@ -12,8 +12,9 @@ Draft. Fill in as the corpus and analysis take shape; this becomes part of the w
 
 ## Sampling frame
 
-_To fill in:_ which source, which months, how players were selected, total games before and
-after filtering, skip counts by reason (printed by `run_parse.py`).
+**The index** holds 270,367 games from November 2026: 62,196 from the chess.com sample and 208,171
+from the Lichess sample, both described below. Both are capped per rating bin, so low ratings are
+over-represented on purpose. Counts in the index are not how common a position is among all games.
 
 Band study (notebook 02): Lichess, November 2026, first 1.5 GB of the monthly dump (about 4.6M
 games read). At most 3,000 games were kept per time control and 100-point bin of White's rating,

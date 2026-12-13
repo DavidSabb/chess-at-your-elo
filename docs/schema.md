@@ -43,6 +43,21 @@ Bands are not assigned yet.
 | total_plies   | SMALLINT | full game length, not capped |
 | utc_date      | VARCHAR  | `YYYY.MM.DD` as in the PGN |
 
+## Index: position stats (written by `pipeline/metrics/empirical_score.py`)
+
+`data/index/position_stats.parquet`, sorted by `(position_hash, band, time_control)`. Only cells
+(position, band, time control) with at least `min_sample` games; every move in those cells is kept.
+Rebuilding the index deletes this file, so run the script again after a build (D14).
+
+| column        | type     | notes |
+|---------------|----------|-------|
+| position_hash | BIGINT   | |
+| band          | TINYINT  | the mover's band |
+| time_control  | TINYINT  | |
+| move          | SMALLINT | |
+| games         | INTEGER  | games, each counted once |
+| wins, draws, losses | INTEGER | from the mover's perspective |
+
 ## Serving (MySQL) — not built yet
 
 See the proposal's `position_stats` table. To be written by `pipeline/export/to_mysql.py`.
