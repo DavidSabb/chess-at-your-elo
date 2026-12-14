@@ -39,9 +39,12 @@ class Config:
     workers: int | None
     corpora: tuple[str, ...]
     engine_nodes: int
+    mistake_loss: float
+    punish_keep: float
     raw_dir: Path
     staging_dir: Path
     index_dir: Path
+    engine_dir: Path
 
 
 def _read(name: str) -> dict:
@@ -70,9 +73,12 @@ def load_config() -> Config:
         workers=pipe["parse"]["workers"],
         corpora=tuple(pipe["index"]["corpora"]),
         engine_nodes=pipe["engine"]["nodes"],
+        mistake_loss=pipe["punishment"]["mistake_loss"],
+        punish_keep=pipe["punishment"]["keep"],
         raw_dir=ROOT / pipe["paths"]["raw"],
         staging_dir=ROOT / pipe["paths"]["staging"],
         index_dir=ROOT / pipe["paths"]["index"],
+        engine_dir=ROOT / pipe["paths"]["engine"],
     )
 
 

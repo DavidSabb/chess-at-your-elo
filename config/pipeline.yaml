@@ -25,7 +25,13 @@ index:
 engine:
   nodes: 1000000      # D9: node limit, never a time limit
 
+# D15. Losses are in winning chances (0..1), not centipawns.
+punishment:
+  mistake_loss: 0.10  # a move that gives up at least this much is a mistake
+  keep: 0.5           # a reply punishes it if it gives back at most this share of the gain
+
 paths:
   raw: data/raw
   staging: data/staging
   index: data/index
+  engine: data/engine  # evaluations; kept apart because a build wipes data/index
