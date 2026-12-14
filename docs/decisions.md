@@ -269,3 +269,25 @@ Code: `pipeline/metrics/empirical_score.py`, `pipeline/index/lookup.py`.
 
 `data/index/position_stats.parquet` holds the same numbers precomputed, for cells that meet the
 minimum sample. It has the columns of the proposal's MySQL table, except `engine_cp`.
+
+## D15 — Punishment rate: what is evaluated and what counts (2026-12-13)
+
+Code: `pipeline/engine/select_positions.py`, `pipeline/engine/evaluate.py`,
+`pipeline/metrics/punishment_rate.py`. Thresholds are in `config/pipeline.yaml` (`punishment`).
+They were set before any engine results were seen.
+
+- **Positions:** those with at least `min_sample` games in some band and time control. All moves
+  played from them are evaluated, however rare, so no player's reply is left unclassified.
+- **Searches:** one free search per position and one per played move, each with the D9 node limit,
+  one thread and an empty hash table. Results are stored with the engine name and node limit, and
+  the metric refuses to mix engines.
+- **Scale:** centipawns become winning chances (0–1) with Lichess's curve, capped at ±1000, with mate
+  counted as the cap. A pawn matters less when the game is already decided.
+- **Mistake:** a move that gives up at least 0.10 against the best move.
+- **Punished:** the reply gives back at most half of that. More than one reply can punish a mistake.
+- **Band:** the punisher's, because they are the player to move (D4).
+
+**Simplification:** only the immediate reply is judged. The proposal allows two or three moves;
+a refutation found later is counted here as a miss, so rates are on the low side.
+
+**Revisit when:** the first full run is in. Check how far the rates move with the two thresholds.

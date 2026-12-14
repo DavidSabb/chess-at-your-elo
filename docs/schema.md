@@ -58,6 +58,37 @@ Rebuilding the index deletes this file, so run the script again after a build (D
 | games         | INTEGER  | games, each counted once |
 | wins, draws, losses | INTEGER | from the mover's perspective |
 
+## Engine evaluations (written by `pipeline/engine/evaluate.py`)
+
+`data/engine/evals/part-*.parquet`, one row per search (D15). Kept outside `data/index`, which a build
+wipes.
+
+| column        | type     | notes |
+|---------------|----------|-------|
+| position_hash | BIGINT   | |
+| move          | SMALLINT | the move searched; null = free search |
+| best_move     | SMALLINT | first move of the engine's line |
+| cp            | INTEGER  | from the side to move; null when a mate was found |
+| mate          | SMALLINT | moves to mate; positive = the side to move mates |
+| depth         | SMALLINT | |
+| engine        | VARCHAR  | name and version |
+| node_limit    | INTEGER  | |
+
+## Index: punishment rate (written by `pipeline/metrics/punishment_rate.py`)
+
+`data/index/punishment_rate.parquet`, one row per (mistake, punisher's band, time control).
+
+| column        | type     | notes |
+|---------------|----------|-------|
+| position_hash, fen | BIGINT, VARCHAR | before the mistake |
+| move          | SMALLINT | the mistake |
+| loss          | FLOAT    | winning chances given up, 0–1 |
+| reply_hash    | BIGINT   | after the mistake |
+| best_reply    | SMALLINT | |
+| band          | TINYINT  | the punisher's |
+| time_control  | TINYINT  | |
+| games, punished | INTEGER | replies played, and how many punished |
+
 ## Serving (MySQL) — not built yet
 
 See the proposal's `position_stats` table. To be written by `pipeline/export/to_mysql.py`.
