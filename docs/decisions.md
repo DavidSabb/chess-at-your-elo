@@ -290,4 +290,11 @@ They were set before any engine results were seen.
 **Simplification:** only the immediate reply is judged. The proposal allows two or three moves;
 a refutation found later is counted here as a miss, so rates are on the low side.
 
-**Revisit when:** the first full run is in. Check how far the rates move with the two thresholds.
+**First run (2026-12-14, notebook 05):** Stockfish 19, 30,561 searches. Only 140 of 6,694
+mistakes (2%) can be rated, and 5 of 1,171 blunders, because the position after a mistake rarely
+has `min_sample` games in a cell. On the same 34 mistakes, 900+ punishes 12 points more often than
+200–500 (95% interval +8 to +17). With `mistake_loss` 0.05–0.15 and `keep` 0.25–0.75 that gap
+stays at +10 to +14: the thresholds shift the levels, not the ordering. Thresholds kept as set.
+
+**Revisit when:** coverage is fixed (evaluate the reply position of every mistake, and pool time
+controls within a band), or the sample grows.
