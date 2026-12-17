@@ -2,7 +2,8 @@
 
     uv run python -m pipeline.engine.evaluate --engine path/to/stockfish.exe
 
-For each selected position: one free search (the best move), then one search restricted to each move
+Two passes: the common positions, then the positions right after a mistake made from them that
+have enough replies to rate (select_positions.select_replies). For each position: one free search (the best move), then one search restricted to each move
 people played. Every search gets the same node limit, one thread and an empty hash table, so a
 result does not depend on the order of the work or on the machine.
 
@@ -28,7 +29,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from pipeline.config import Config, load_config
-from pipeline.engine.select_positions import Target, select
+from pipeline.engine.select_positions import Target, select, select_replies
 from pipeline.parse import encode
 
 HASH_MB = 64
@@ -148,13 +149,19 @@ def main() -> None:
     args = ap.parse_args()
     if not args.engine:
         ap.error("no Stockfish found: pass --engine or set STOCKFISH")
+    from pipeline.metrics.punishment_rate import load_evals, mistake_replies, move_losses  # imports this module
+
     index = cfg.index_dir.as_posix()
-    targets = select(
-        duckdb.connect(),
-        f"read_parquet('{index}/positions/**/*.parquet', hive_partitioning = true)",
-        f"read_parquet('{index}/position_stats.parquet')",
-    )
-    run(targets[: args.limit], [args.engine], evals_dir(cfg), cfg.engine_nodes, args.workers)
+    positions = f"read_parquet('{index}/positions/**/*.parquet', hive_partitioning = true)"
+    con = duckdb.connect()
+    targets = select(con, positions, f"read_parquet('{index}/position_stats.parquet')")[: args.limit]
+    out = evals_dir(cfg)
+    run(targets, [args.engine], out, cfg.engine_nodes, args.workers)
+
+    losses, _ = move_losses(load_evals(con, cfg)[0])
+    replies = select_replies(con, positions, mistake_replies(targets, losses, cfg.mistake_loss), cfg.min_sample)
+    print(f"positions after a mistake with enough replies: {len(replies):,}")
+    run(replies, [args.engine], out, cfg.engine_nodes, args.workers)
 
 
 if __name__ == "__main__":

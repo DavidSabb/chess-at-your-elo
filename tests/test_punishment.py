@@ -7,9 +7,9 @@ import duckdb
 import pytest
 
 from pipeline.engine.evaluate import run
-from pipeline.engine.select_positions import Target, select
+from pipeline.engine.select_positions import Target, reply_counts, select, select_replies
 from pipeline.index.lookup import parse_moves
-from pipeline.metrics.punishment_rate import compute, move_losses, win_chance
+from pipeline.metrics.punishment_rate import compute, mistake_replies, move_losses, win_chance
 from pipeline.parse import encode
 from tests.conftest import FIXTURES
 
@@ -92,3 +92,28 @@ def test_no_rate_while_replies_are_unevaluated():
              (reply.position_hash, None, enc("h5f7"), None, 1)]
     stats = [(reply.position_hash, 1, 2, enc("h5f7"), 30), (reply.position_hash, 1, 2, enc("h5f3"), 10)]
     assert compute([before, reply], evals, stats, 0.1, 0.5) == []
+
+
+def test_replies_pool_time_controls_and_count_games_once(tmp_path):
+    con = duckdb.connect()
+    con.execute("CREATE TABLE p (position_hash BIGINT, move SMALLINT, source TINYINT, game_id BIGINT, ply SMALLINT,"
+                " band TINYINT, time_control TINYINT)")
+    reply = after("1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6")
+    h, mate, retreat = encode.position_hash(reply), enc("h5f7"), enc("h5f3")
+    games = ([(mate, 1, 0)] * 2 + [(mate, 1, 1)] * 1 + [(retreat, 1, 2)] * 1  # band 1: 4 games over 3 time controls
+             + [(mate, 2, 0)] * 2)  # band 2: 2 games
+    for gid, (move, band, tc) in enumerate(games):
+        con.execute("INSERT INTO p VALUES (?,?,0,?,7,?,?)", [h, move, gid, band, tc])
+    con.execute("INSERT INTO p VALUES (?,?,0,0,9,1,0)", [h, retreat])  # same game again: not counted
+    rows = reply_counts(con, "p", {h}, min_sample=3)
+    assert rows == [(h, 1, 0, mate, 2), (h, 1, 1, mate, 1), (h, 1, 2, retreat, 1)]
+    got = select_replies(con, "p", {h: reply.fen()}, min_sample=3)
+    assert [(t.position_hash, set(t.moves)) for t in got] == [(h, {mate, retreat})]
+    assert select_replies(con, "p", {h: reply.fen()}, min_sample=5) == []
+
+
+def test_mistake_replies():
+    before = target("1. e4 e5 2. Bc4 Nc6 3. Qh5", "g8f6", "g7g6")
+    losses = {before.position_hash: {enc("g8f6"): 0.45, enc("g7g6"): 0.0}}
+    reply = after("1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6")
+    assert mistake_replies([before], losses, 0.1) == {encode.position_hash(reply): reply.fen()}

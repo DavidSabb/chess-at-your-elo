@@ -12,6 +12,10 @@ gives up against the best move in its position:
   the player keeps most of what they were given. Several replies can punish the same mistake.
 
 Only the immediate reply is judged, not a refutation found a move or two later.
+
+Rows are kept for every (band, time control) of a reply position that has at least `min_sample`
+replies in that band over all time controls (D16). A reader pooling fewer time controls must check
+the sample again.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ import pyarrow.parquet as pq
 
 from pipeline.config import Config, load_config
 from pipeline.engine.evaluate import evals_dir
-from pipeline.engine.select_positions import Target, select
+from pipeline.engine.select_positions import Target, reply_counts, select
 from pipeline.parse import encode
 
 CP_CAP = 1000  # Lichess's cap. A mate counts as this much, so mate and +10 are worth the same.
@@ -70,9 +74,21 @@ def move_losses(evals: list[tuple]) -> tuple[dict[int, dict[int, float]], dict[i
     return {h: {m: v[best_move[h]] - x for m, x in v.items()} for h, v in values.items()}, best_move
 
 
+def mistake_replies(targets: list[Target], losses: dict[int, dict[int, float]], mistake_loss: float) -> dict[int, str]:
+    """{hash: FEN} of every position reached right after a mistake from one of `targets`."""
+    out = {}
+    for t in targets:
+        for move in t.moves:
+            if losses.get(t.position_hash, {}).get(move, 0.0) >= mistake_loss:
+                board = chess.Board(t.fen)
+                board.push(encode.decode_move(move))
+                out[encode.position_hash(board)] = board.fen()
+    return out
+
+
 def compute(targets: list[Target], evals: list[tuple], stats: list[tuple], mistake_loss: float,
             keep: float) -> list[dict]:
-    """`stats` rows are (position_hash, band, time_control, move, games)."""
+    """`stats` rows are (position_hash, band, time_control, move, games) for the reply positions."""
     losses, best = move_losses(evals)
     cells: dict[int, dict[tuple[int, int], list[tuple[int, int]]]] = {}
     for h, band, tc, move, games in stats:
@@ -118,17 +134,17 @@ def main() -> None:
     if not any(evals_dir(cfg).glob("*.parquet")):
         raise SystemExit("no evaluations yet: run pipeline.engine.evaluate first")
     index = cfg.index_dir.as_posix()
-    stats = f"read_parquet('{index}/position_stats.parquet')"
+    positions = f"read_parquet('{index}/positions/**/*.parquet', hive_partitioning = true)"
     con = duckdb.connect()
-    targets = select(con, f"read_parquet('{index}/positions/**/*.parquet', hive_partitioning = true)", stats)
+    targets = select(con, positions, f"read_parquet('{index}/position_stats.parquet')")
     evals, engine = load_evals(con, cfg)
     have = {(h, m) for h, m, *_ in evals}
     missing = sum((t.position_hash, m) not in have for t in targets for m in (None, *t.moves))
     if missing:
         print(f"WARNING: {missing:,} evaluations missing; the affected cells are left out. Rerun evaluate.py.")
-    rows = compute(targets, evals,
-                   con.execute(f"SELECT position_hash, band, time_control, move, games FROM {stats}").fetchall(),
-                   cfg.mistake_loss, cfg.punish_keep)
+    losses, _ = move_losses(evals)
+    counts = reply_counts(con, positions, set(mistake_replies(targets, losses, cfg.mistake_loss)), cfg.min_sample)
+    rows = compute(targets, evals, counts, cfg.mistake_loss, cfg.punish_keep)
     pq.write_table(pa.Table.from_pylist(rows, schema=SCHEMA), cfg.index_dir / "punishment_rate.parquet", compression="zstd")
     print(f"{engine}: {len({(r['position_hash'], r['move']) for r in rows}):,} mistakes, {len(rows):,} cells")
 

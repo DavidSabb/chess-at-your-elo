@@ -296,5 +296,27 @@ has `min_sample` games in a cell. On the same 34 mistakes, 900+ punishes 12 poin
 200–500 (95% interval +8 to +17). With `mistake_loss` 0.05–0.15 and `keep` 0.25–0.75 that gap
 stays at +10 to +14: the thresholds shift the levels, not the ordering. Thresholds kept as set.
 
-**Revisit when:** coverage is fixed (evaluate the reply position of every mistake, and pool time
-controls within a band), or the sample grows.
+**Revisit when:** the sample grows. Coverage was the first problem; see D16.
+
+## D16 — Punishment rate: evaluate replies to mistakes, pool time controls (2026-12-17)
+
+Code: `select_replies` and `reply_counts` in `pipeline/engine/select_positions.py`; `evaluate.py`
+runs them as a second pass; `pipeline/metrics/punishment_rate.py`.
+
+**Problem (D15 first run):** a rate needs the position right after a mistake to be evaluated, and
+only positions in position_stats were, which need `min_sample` games in one band *and* one time
+control. 98% of mistakes, and nearly all blunders, had no rate.
+
+- **Reply positions:** after the first pass, every position reached right after a mistake is
+  evaluated, with every move played from it, if it has at least `min_sample` replies in some band.
+  Rarer ones are skipped: they could never be shown.
+- **Sample:** counted per band over all time controls, games counted once per position (first
+  visit). The table still has a row per time control, so a reader that pools fewer time controls
+  must check `min_sample` again.
+
+**Result:** 1,195 more searches (31,756 in all). Rated mistakes 140 → 296, blunders 5 → 15, and
+3...Nf6?? after 3.Qh5 is rated for 200–500. On the 101 mistakes seen in 200–500, 500–900 and 900+,
+900+ punishes 11 points more often than 200–500 (+8 to +13); the gap is +10 to +16 over the
+threshold grid. 0–200 now separates: +17 points below 900+ on 26 mistakes (notebook 05).
+
+**Revisit when:** the sample grows. Coverage is now limited by games, not by the engine run.

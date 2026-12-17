@@ -76,7 +76,9 @@ wipes.
 
 ## Index: punishment rate (written by `pipeline/metrics/punishment_rate.py`)
 
-`data/index/punishment_rate.parquet`, one row per (mistake, punisher's band, time control).
+`data/index/punishment_rate.parquet`, one row per (mistake, punisher's band, time control). Rows exist
+for a band when the reply position has at least `min_sample` replies in it over all time controls
+(D16); pooling fewer time controls needs the sample checked again.
 
 | column        | type     | notes |
 |---------------|----------|-------|
