@@ -4,7 +4,8 @@
 
 Reads only the first --max-gb of the compressed file over HTTP, then stops; the full dump is
 never stored. Keeps at most --per-bin games for each (time control, White's 100-point rating
-bin), so low-rated bins are not swamped by the 1500-2000 bulk.
+bin), so low-rated bins are not swamped by the 1500-2000 bulk. --low-per-bin raises the cap for
+bins below --low-below, where the product's users are (D17).
 
 Output: data/samples/lichess_<month>_sample.pgn (git-ignored with the rest of data/).
 """
@@ -69,7 +70,7 @@ def keep_key(text: str, cfg) -> tuple[int, int] | None:
     return tc, white // BIN * BIN
 
 
-def run(month: str, max_gb: float, per_bin: int) -> Path:
+def run(month: str, max_gb: float, per_bin: int, low_per_bin: int | None = None, low_below: int = 0) -> Path:
     cfg = load_config()
     out_dir = ROOT / "data" / "samples"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -89,7 +90,8 @@ def run(month: str, max_gb: float, per_bin: int) -> Path:
             for text in iter_game_texts(text_stream):
                 seen += 1
                 key = keep_key(text, cfg)
-                if key is not None and kept[key] < per_bin:
+                cap = low_per_bin if low_per_bin is not None and key is not None and key[1] < low_below else per_bin
+                if key is not None and kept[key] < cap:
                     kept[key] += 1
                     f.write(text.rstrip("\n") + "\n\n")
                 if seen % 200_000 == 0:
@@ -108,8 +110,10 @@ def main() -> None:
     ap.add_argument("--month", default="2026-11")
     ap.add_argument("--max-gb", type=float, default=1.5, help="compressed GB to read before stopping")
     ap.add_argument("--per-bin", type=int, default=3000, help="max games per (time control, 100-pt bin)")
+    ap.add_argument("--low-per-bin", type=int, help="cap for bins below --low-below instead of --per-bin")
+    ap.add_argument("--low-below", type=int, default=1500, help="White's rating under which --low-per-bin applies")
     args = ap.parse_args()
-    run(args.month, args.max_gb, args.per_bin)
+    run(args.month, args.max_gb, args.per_bin, args.low_per_bin, args.low_below)
 
 
 if __name__ == "__main__":

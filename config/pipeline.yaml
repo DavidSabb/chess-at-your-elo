@@ -21,6 +21,7 @@ index:
   corpora:
     - chesscom_2026-11_sample
     - lichess_2026-11_sample
+    - lichess_2026-10_sample  # D17: more low-rated games for punishment-rate coverage
 
 engine:
   nodes: 1000000      # D9: node limit, never a time limit

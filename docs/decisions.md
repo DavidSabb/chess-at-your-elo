@@ -320,3 +320,25 @@ control. 98% of mistakes, and nearly all blunders, had no rate.
 threshold grid. 0–200 now separates: +17 points below 900+ on 26 mistakes (notebook 05).
 
 **Revisit when:** the sample grows. Coverage is now limited by games, not by the engine run.
+
+## D17 — A second Lichess month, weighted to low ratings (2026-12-17)
+
+Code: `analysis/band_study/sample.py` (`--low-per-bin`, `--low-below`); corpus listed in
+`config/pipeline.yaml` (`index.corpora`).
+
+**Problem:** D16 left coverage limited by games. In the November Lichess sample nearly every
+(time control, 100-point bin) had hit its cap of 3,000, so reading further into the same month
+would have added little at the ratings that matter.
+
+- **Month:** October 2026, the first 3 GB of the compressed dump (9,157,759 games read). A
+  different month, so no game repeats the November sample.
+- **Caps:** 15,000 games per (time control, White's 100-point bin) below Lichess 1500, about
+  chess.com 900 by D13, where the product's users are; 3,000 above, as before.
+- **Kept:** 548,165 games. The index is now 818,532 games and 15.9M position rows; 5,553
+  positions reach `min_sample` in some cell, up from 2,242.
+
+Low ratings are over-represented even more than before. Counts in the index still say nothing
+about how common a position is among all games.
+
+**Revisit when:** the Stockfish run on the new common positions is in (notebook 05 rerun), or
+coverage at the depth users need is measured against more data.

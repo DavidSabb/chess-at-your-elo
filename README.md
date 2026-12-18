@@ -23,7 +23,7 @@ The first percentage is how often the move is played and the second is how well 
 
 ## What I found
 
-The current index has 270,367 games from November 2026.
+The current index has 818,532 games from October and November 2026.
 
 - **Ratings don't match across sites.** Going by how often players blunder and take free pieces, a Lichess 1200 plays about like a chess.com 650. A published conversion I tried first put them around 835, so I measured my own.
 - **Stronger players punish mistakes more often, but not by a huge amount.** On the same 101 opening mistakes, the 200-500 band found a good reply 59% of the time and the 900+ band 70%.

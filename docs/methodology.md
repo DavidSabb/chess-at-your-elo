@@ -12,13 +12,17 @@ Draft. Fill in as the corpus and analysis take shape; this becomes part of the w
 
 ## Sampling frame
 
-**The index** holds 270,367 games from November 2026: 62,196 from the chess.com sample and 208,171
-from the Lichess sample, both described below. Both are capped per rating bin, so low ratings are
-over-represented on purpose. Counts in the index are not how common a position is among all games.
+**The index** holds 818,532 games: 62,196 from the chess.com sample and 208,171 from the Lichess
+sample (both November 2026), and 548,165 from a second Lichess sample (October 2026), all described
+below. All are capped per rating bin, so low ratings are over-represented on purpose. Counts in the index are not how common a position is among all games.
 
 Band study (notebook 02): Lichess, November 2026, first 1.5 GB of the monthly dump (about 4.6M
 games read). At most 3,000 games were kept per time control and 100-point bin of White's rating,
 about 210k games in all.
+
+Second Lichess sample (D17): October 2026, first 3 GB of the monthly dump (9,157,759 games read).
+At most 15,000 games were kept per time control and 100-point bin of White's rating below Lichess
+1500, and 3,000 above: 548,165 games.
 
 chess.com validation sample (notebook 03): November 2026 games from the public API, by
 opponent snowball (`pipeline/collect/chesscom.py`). The walk was seeded with 40 random members
